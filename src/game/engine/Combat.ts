@@ -2,6 +2,29 @@ import { Building, FloatingText, Hero, Monster, MonsterLair, Particle, Peasant, 
 import { audioManager } from './Audio';
 import { GridManager } from './Grid';
 
+/** Floating damage text shown at a hit: same fields at every impact site. */
+function addDamageText(
+  floatingTexts: FloatingText[],
+  x: number,
+  y: number,
+  damage: number,
+  color: string,
+  fontSize: number,
+  life: number,
+): void {
+  floatingTexts.push({
+    id: `ft_${Date.now()}_${Math.random()}`,
+    text: `-${damage}`,
+    x,
+    y,
+    color,
+    fontSize,
+    life,
+    maxLife: life,
+    vy: -25,
+  });
+}
+
 export class CombatManager {
   private gridManager: GridManager;
 
@@ -118,17 +141,7 @@ export class CombatManager {
               const hitXp = Math.max(1, Math.round((actualDamage / (m.maxHp || 50)) * (m.xpReward * 0.25)));
               ownerHero.xp += hitXp;
             }
-            floatingTexts.push({
-              id: `ft_${Date.now()}_${Math.random()}`,
-              text: `-${actualDamage}`,
-              x: m.x,
-              y: m.y - 15,
-              color: '#f97316',
-              fontSize: 13,
-              life: 0.9,
-              maxLife: 0.9,
-              vy: -25
-            });
+            addDamageText(floatingTexts, m.x, m.y - 15, actualDamage, '#f97316', 13, 0.9);
           }
         }
       } else {
@@ -141,34 +154,17 @@ export class CombatManager {
             const hitXp = Math.max(1, Math.round((actualDamage / (targetMonster.maxHp || 50)) * (targetMonster.xpReward * 0.25)));
             ownerHero.xp += hitXp;
           }
-          floatingTexts.push({
-            id: `ft_${Date.now()}_${Math.random()}`,
-            text: `-${actualDamage}`,
-            x: targetMonster.x,
-            y: targetMonster.y - 12,
-            color: p.type === 'holy_bolt' ? '#fde047' : '#ffffff',
-            fontSize: 12,
-            life: 0.8,
-            maxLife: 0.8,
-            vy: -25
-          });
+          addDamageText(
+            floatingTexts, targetMonster.x, targetMonster.y - 12, actualDamage,
+            p.type === 'holy_bolt' ? '#fde047' : '#ffffff', 12, 0.8,
+          );
         } else {
           // Check if target is a lair
           const targetLair = lairs.find(l => l.id === p.targetEntityId);
           if (targetLair) {
             const dmg = Math.round(p.damage);
             targetLair.hp -= dmg;
-            floatingTexts.push({
-              id: `ft_${Date.now()}_${Math.random()}`,
-              text: `-${dmg}`,
-              x: p.currentX,
-              y: p.currentY - 12,
-              color: '#fbbf24',
-              fontSize: 12,
-              life: 0.8,
-              maxLife: 0.8,
-              vy: -25
-            });
+            addDamageText(floatingTexts, p.currentX, p.currentY - 12, dmg, '#fbbf24', 12, 0.8);
           }
         }
       }
@@ -183,17 +179,7 @@ export class CombatManager {
           if (dist <= aoeRadius) {
             const actualDamage = Math.max(1, Math.round(p.damage - h.defense));
             h.hp -= actualDamage;
-            floatingTexts.push({
-              id: `ft_${Date.now()}_${Math.random()}`,
-              text: `-${actualDamage}`,
-              x: h.x,
-              y: h.y - 15,
-              color: '#ef4444',
-              fontSize: 14,
-              life: 1.0,
-              maxLife: 1.0,
-              vy: -25
-            });
+            addDamageText(floatingTexts, h.x, h.y - 15, actualDamage, '#ef4444', 14, 1.0);
           }
         }
         for (const b of buildings) {
@@ -204,17 +190,7 @@ export class CombatManager {
           if (Math.hypot(bcx - p.currentX, bcy - p.currentY) <= aoeRadius + (b.width * 16)) {
             const dmg = Math.round(p.damage);
             b.hp -= dmg;
-            floatingTexts.push({
-              id: `ft_${Date.now()}_${Math.random()}`,
-              text: `-${dmg}`,
-              x: p.currentX,
-              y: p.currentY - 12,
-              color: '#f97316',
-              fontSize: 14,
-              life: 0.9,
-              maxLife: 0.9,
-              vy: -25
-            });
+            addDamageText(floatingTexts, p.currentX, p.currentY - 12, dmg, '#f97316', 14, 0.9);
           }
         }
       } else {
@@ -223,68 +199,28 @@ export class CombatManager {
         if (targetHero && !targetHero.isDead) {
           const actualDamage = Math.max(1, Math.round(p.damage - targetHero.defense));
           targetHero.hp -= actualDamage;
-          floatingTexts.push({
-            id: `ft_${Date.now()}_${Math.random()}`,
-            text: `-${actualDamage}`,
-            x: targetHero.x,
-            y: targetHero.y - 12,
-            color: '#ef4444',
-            fontSize: 12,
-            life: 0.8,
-            maxLife: 0.8,
-            vy: -25
-          });
+          addDamageText(floatingTexts, targetHero.x, targetHero.y - 12, actualDamage, '#ef4444', 12, 0.8);
         } else {
           // Check if target is a Building (e.g. Goblin Shaman attacking a Peasant Cottage!)
           const targetBuilding = buildings.find(b => b.id === p.targetEntityId);
           if (targetBuilding && targetBuilding.hp > 0 && (!targetBuilding.isConstructing || targetBuilding.constructionProgress > 0)) {
             const dmg = Math.round(p.damage);
             targetBuilding.hp -= dmg;
-            floatingTexts.push({
-              id: `ft_${Date.now()}_${Math.random()}`,
-              text: `-${dmg}`,
-              x: p.currentX,
-              y: p.currentY - 12,
-              color: '#f97316',
-              fontSize: 13,
-              life: 0.9,
-              maxLife: 0.9,
-              vy: -25
-            });
+            addDamageText(floatingTexts, p.currentX, p.currentY - 12, dmg, '#f97316', 13, 0.9);
           } else {
             // Check if target is a Tax Collector
             const targetTax = taxCollectors.find(tc => tc.id === p.targetEntityId);
             if (targetTax && targetTax.hp > 0) {
               const dmg = Math.round(p.damage);
               targetTax.hp -= dmg;
-              floatingTexts.push({
-                id: `ft_${Date.now()}_${Math.random()}`,
-                text: `-${dmg}`,
-                x: targetTax.x,
-                y: targetTax.y - 12,
-                color: '#f87171',
-                fontSize: 12,
-                life: 0.8,
-                maxLife: 0.8,
-                vy: -25
-              });
+              addDamageText(floatingTexts, targetTax.x, targetTax.y - 12, dmg, '#f87171', 12, 0.8);
             } else {
               // Check if target is a Peasant
               const targetPeasant = peasants.find(peasant => peasant.id === p.targetEntityId);
               if (targetPeasant && targetPeasant.hp > 0) {
                 const dmg = Math.round(p.damage);
                 targetPeasant.hp -= dmg;
-                floatingTexts.push({
-                  id: `ft_${Date.now()}_${Math.random()}`,
-                  text: `-${dmg}`,
-                  x: targetPeasant.x,
-                  y: targetPeasant.y - 12,
-                  color: '#f87171',
-                  fontSize: 12,
-                  life: 0.8,
-                  maxLife: 0.8,
-                  vy: -25
-                });
+                addDamageText(floatingTexts, targetPeasant.x, targetPeasant.y - 12, dmg, '#f87171', 12, 0.8);
               }
             }
           }
